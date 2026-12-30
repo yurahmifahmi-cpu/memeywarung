@@ -1,0 +1,61 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Warung Ibu</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#0b5d46">
+<style>
+*{box-sizing:border-box}body{margin:0;font:20px/1.4 system-ui,sans-serif;background:#fff;color:#14201b}
+header{background:#0b5d46;color:#fff;padding:14px 16px;border-bottom:8px solid #ffc629;font-size:28px;font-weight:800}
+main{padding:16px;max-width:520px;margin:auto}
+button,input{font:inherit;width:100%;min-height:58px;border-radius:10px;border:2px solid #b9c7c0;padding:8px 12px;background:#fff;color:inherit}
+button{font-weight:700}.g{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.ok{background:#0b5d46;border-color:#0b5d46;color:#fff;margin-top:12px}.red{background:#b3261e;border-color:#b3261e;color:#fff}
+.on{background:#ffc629;border-color:#14201b}.menu button{min-height:120px;font-size:24px}
+h2{margin:8px 0}label{display:block;margin-top:14px;font-weight:700}
+.big{font-size:34px;font-weight:800;margin:6px 0}
+.row{display:flex;gap:10px;align-items:center;border-bottom:1px solid #ccd;padding:10px 0}.row span{flex:1}.row button{width:auto;min-height:48px}
+</style></head><body><header>Warung Ibu</header><main id="m"></main>
+<script>
+const KEY='warungibu',$=s=>document.querySelector(s),m=$('#m');
+let D=[];try{D=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){alert('Data tidak bisa dibaca. Jangan catat dulu, hubungi anak Ibu.');throw e}
+const rp=n=>(n<0?'-':'')+'Rp'+Math.abs(n).toLocaleString('id-ID');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const day=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const num=id=>Number($(id).value.replace(/\D/g,''))||0;
+function save(o){const n=[...D,{id:Date.now(),w:Date.now(),...o}];try{localStorage.setItem(KEY,JSON.stringify(n))}catch(e){alert('Gagal menyimpan. Memori HP mungkin penuh.');return false}D=n;return true}
+const back='<button onclick="home()">Kembali</button>';
+const money=(id,label)=>`<label for="${id}">${label}</label><input id="${id}" inputmode="numeric" placeholder="0" oninput="fmt(this)">`;
+function fmt(e){const v=e.value.replace(/\D/g,'');e.value=v?Number(v).toLocaleString('id-ID'):'';if(window.upd)upd()}
+const quick=(id,a)=>'<div class="g">'+a.map(n=>`<button onclick="set('${id}',${n})">${rp(n)}</button>`).join('')+'</div>';
+function set(id,n){const e=$('#'+id);e.value=n;fmt(e)}
+function pick(b){[...b.parentNode.children].forEach(x=>x.classList.remove('on'));b.classList.add('on')}
+const chips=a=>'<div class="g">'+a.map(k=>`<button onclick="pick(this)">${k}</button>`).join('')+'</div>';
+const chosen=()=>$('.on')&&$('.on').textContent;
+function view(h){window.upd=null;m.innerHTML=h;scrollTo(0,0)}
+function sum(f){return D.filter(f).reduce((a,x)=>a+x.n,0)}
+const isIn=x=>x.j==='jual'||x.j==='bayar';
+function home(){const t=x=>day(x.w)===day(Date.now());
+view(`<div>Uang masuk hari ini</div><div class="big">${rp(sum(x=>t(x)&&isIn(x)))}</div><div class="g menu"><button class="ok" style="margin:0" onclick="jual()">Jualan</button><button class="red" onclick="belanja()">Belanja</button><button class="on" onclick="kasbon()">Kasbon</button><button onclick="laporan()">Laporan</button></div><button onclick="cadang()">Simpan cadangan</button><label>Pulihkan dari file cadangan<input type="file" onchange="pulih(this)"></label>`)}
+function jual(){view(`<h2>Jualan</h2>${chips(['Bakso','Seblak','Jajanan','Sembako'])}${money('n','Harga belanjaan')}${quick('n',[5000,7000,10000,12000,15000,20000])}${money('u','Uang dari pembeli')}${quick('u',[10000,20000,50000,100000])}<button onclick="set('u',num('#n'))">Uang pas</button><div class="big" id="k" aria-live="polite"></div><button class="ok" onclick="simpanJual()">Simpan penjualan</button><label for="nm">Atau pembeli berutang, tulis namanya</label><input id="nm"><button class="on" style="margin:10px 0" onclick="simpanUtang()">Masukkan ke kasbon</button>${back}`);
+window.upd=()=>{const s=num('#u')-num('#n');$('#k').textContent=num('#u')?(s<0?'Uang kurang '+rp(-s):'Kembalian '+rp(s)):''}}
+function cek(){if(!chosen()){alert('Pilih dulu: Bakso, Seblak, Jajanan, atau Sembako.');return}if(!num('#n')){alert('Isi harganya dulu.');return}return true}
+function simpanJual(){if(!cek())return;const n=num('#n'),u=num('#u');if(u&&u<n){alert('Uang pembeli kurang.');return}if(save({j:'jual',k:chosen(),n})){alert('Tersimpan.'+(u?' Kembalian '+rp(u-n):''));jual()}}
+function simpanUtang(){if(!cek())return;const nama=$('#nm').value.trim();if(!nama){alert('Tulis nama pembeli.');return}if(save({j:'utang',k:chosen(),n:num('#n'),nama})){alert('Masuk kasbon '+nama);home()}}
+function belanja(){view(`<h2>Belanja</h2>${chips(['Bahan','Gas','Dagangan','Lainnya'])}${money('n','Jumlah uang keluar')}<label for="c">Catatan (boleh kosong)</label><input id="c"><button class="ok" onclick="simpanBelanja()">Simpan belanja</button>${back}`)}
+function simpanBelanja(){if(!chosen()||!num('#n')){alert('Pilih jenis belanja dan isi jumlahnya.');return}if(save({j:'belanja',k:chosen(),n:num('#n'),c:$('#c').value.trim()})){alert('Tersimpan.');home()}}
+function saldo(){const o={};D.forEach(x=>{if(x.j==='utang'||x.j==='bayar'){const k=x.nama.toLowerCase();o[k]=o[k]||{nama:x.nama,s:0};o[k].s+=x.j==='utang'?x.n:-x.n}});return Object.values(o).filter(a=>a.s>0)}
+function kasbon(){const a=saldo();window.L=a;view(`<h2>Kasbon</h2><div>Total belum dibayar</div><div class="big">${rp(a.reduce((t,x)=>t+x.s,0))}</div>${a.map((x,i)=>`<div class="row"><span>${esc(x.nama)}<br><b>${rp(x.s)}</b></span><button onclick="bayar(${i})">Bayar</button></div>`).join('')||'<p>Belum ada utang. Catat lewat tombol Jualan.</p>'}<p></p>${back}`)}
+function bayar(i){const a=L[i];view(`<h2>Bayar kasbon ${esc(a.nama)}</h2><div class="big">${rp(a.s)}</div>${money('n','Dibayar sekarang')}<button onclick="set('n',${a.s})">Lunas semua</button><button class="ok" onclick="simpanBayar(${i})">Simpan pembayaran</button><p></p>${back}`)}
+function simpanBayar(i){const a=L[i],n=num('#n');if(!n){alert('Isi jumlahnya dulu.');return}if(save({j:'bayar',n:Math.min(n,a.s),nama:a.nama})){alert(n>=a.s?'Lunas. Kembalian '+rp(n-a.s):'Tersimpan. Sisa '+rp(a.s-n));kasbon()}}
+function laporan(mode='hari',val){val=val||day(Date.now()).slice(0,mode==='hari'?10:7);
+const a=D.filter(x=>day(x.w).startsWith(val)),tot=f=>a.filter(f).reduce((t,x)=>t+x.n,0),i=tot(isIn),o=tot(x=>x.j==='belanja');
+const nama={jual:'Jual',belanja:'Belanja',utang:'Kasbon',bayar:'Bayar kasbon'};
+view(`<h2>Laporan</h2><div class="g"><button class="${mode==='hari'?'on':''}" onclick="laporan('hari')">Harian</button><button class="${mode==='bulan'?'on':''}" onclick="laporan('bulan')">Bulanan</button></div><input type="${mode==='hari'?'date':'month'}" value="${val}" onchange="laporan('${mode}',this.value)"><p>Uang masuk <b>${rp(i)}</b><br>Belanja <b>${rp(o)}</b></p><div class="big" style="color:${i<o?'#b3261e':'#0b5d46'}">${i<o?'Rugi':'Untung'} ${rp(Math.abs(i-o))}</div><p>Kasbon baru ${rp(tot(x=>x.j==='utang'))} (belum dihitung sebagai uang masuk)</p>${['Bakso','Seblak','Jajanan','Sembako'].map(k=>`<div class="row"><span>Terjual ${k}</span><b>${rp(tot(x=>x.k===k&&(x.j==='jual'||x.j==='utang')))}</b></div>`).join('')}<h2>Catatan</h2>${a.slice().reverse().map(x=>`<div class="row"><span>${nama[x.j]} ${esc(x.k||'')} ${esc(x.nama||x.c||'')}<br><b>${rp(x.n)}</b></span><button onclick="hapus(${x.id},'${mode}','${val}')">Hapus</button></div>`).join('')||'<p>Belum ada catatan.</p>'}<p></p>${back}`)}
+function hapus(id,mode,val){const x=D.find(y=>y.id===id);if(x.j==='utang'){const s=saldo().find(a=>a.nama.toLowerCase()===x.nama.toLowerCase());if(!s||s.s<x.n){alert('Utang ini sudah dibayar. Hapus dulu catatan pembayarannya.');return}}if(!confirm('Hapus catatan '+rp(x.n)+'?'))return;const n=D.filter(y=>y.id!==id);localStorage.setItem(KEY,JSON.stringify(n));D=n;laporan(mode,val)}
+async function cadang(){const f=new File([JSON.stringify(D)],'cadangan-warung-'+day(Date.now())+'.txt',{type:'text/plain'});
+if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();alert('File cadangan ada di folder Download.')}
+async function pulih(e){try{const n=JSON.parse(await e.files[0].text());if(!Array.isArray(n)||!n.every(x=>x&&Number.isFinite(x.id)&&Number.isFinite(x.w)&&Number.isFinite(x.n)&&['jual','belanja','utang','bayar'].includes(x.j)&&(!['utang','bayar'].includes(x.j)||typeof x.nama==='string')))throw 0;
+if(confirm('Ganti semua data di HP ini dengan isi cadangan ('+n.length+' catatan)?')){localStorage.setItem(KEY,JSON.stringify(n));D=n;alert('Data dipulihkan.')}}catch(x){alert('File cadangan tidak bisa dipakai.')}home()}
+home();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
